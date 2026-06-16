@@ -111,9 +111,14 @@ async function loadInitialData() {
     if (!response.ok) {
       throw new Error(`HTTP Matrix error: ${response.status}`);
     }
-    const data = await response.json();
-    ingestAppPayload(data);
-    appendTerminalLog("CORE SYLLABUS INTEGRAL AND ACTIVE.");
+    const contentType = response.headers.get("content-type");
+    if (contentType && contentType.includes("application/json")) {
+      const data = await response.json();
+      ingestAppPayload(data);
+      appendTerminalLog("CORE SYLLABUS INTEGRAL AND ACTIVE.");
+    } else {
+      throw new Error("Initial data payload is not valid JSON.");
+    }
   } catch (err) {
     console.error("Initial load error:", err);
     appendTerminalLog("OFFLINE DATA FALLBACK ACTIVE.", true);
@@ -476,11 +481,21 @@ async function generateStudyPack() {
       body: JSON.stringify({ notes: notesText })
     });
 
-    if (!response.ok) {
-      throw new Error(`Matrix code replication failure: Internal Signal ${response.status}`);
+    const contentType = response.headers.get("content-type");
+    let compiledData;
+
+    if (contentType && contentType.includes("application/json")) {
+      compiledData = await response.json();
+    } else {
+      const errorText = await response.text();
+      console.error("Non-JSON Response received:", errorText);
+      throw new Error("Transceiver received an invalid non-JSON payload from the server. This may be due to a proxy timeout, high API latency, or system startup.");
     }
 
-    const compiledData = await response.json();
+    if (!response.ok) {
+      const errMsg = compiledData && compiledData.message ? compiledData.message : `Internal Code ${response.status}`;
+      throw new Error(`Matrix code replication failure: ${errMsg}`);
+    }
 
     // Check if key is missing or preset parameters are faulty
     if (compiledData.error === "API_KEY_MISSING") {

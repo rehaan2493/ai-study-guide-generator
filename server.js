@@ -154,66 +154,89 @@ Generate your response in standard JSON format conforming exactly to the followi
   ]
 }`;
 
-    // Request Gemini Flash to compile the study pack
-    const response = await ai.models.generateContent({
-      model: "gemini-3.5-flash",
-      contents: prompt,
-      config: {
-        responseMimeType: "application/json",
-        responseSchema: {
-          type: Type.OBJECT,
-          required: ["topic", "studyGuide", "flashcards"],
-          properties: {
-            topic: { type: Type.STRING },
-            studyGuide: {
+    // Request Gemini Flash to compile the study pack with an incremental retry mechanism
+    let response;
+    let attempts = 0;
+    const maxAttempts = 3;
+    let lastError = null;
+
+    while (attempts < maxAttempts) {
+      try {
+        response = await ai.models.generateContent({
+          model: "gemini-3.5-flash",
+          contents: prompt,
+          config: {
+            responseMimeType: "application/json",
+            responseSchema: {
               type: Type.OBJECT,
-              required: ["title", "overview", "sections", "keyTerms"],
+              required: ["topic", "studyGuide", "flashcards"],
               properties: {
-                title: { type: Type.STRING },
-                overview: { type: Type.STRING },
-                sections: {
-                  type: Type.ARRAY,
-                  items: {
-                    type: Type.OBJECT,
-                    required: ["heading", "bulletPoints"],
-                    properties: {
-                      heading: { type: Type.STRING },
-                      bulletPoints: {
-                        type: Type.ARRAY,
-                        items: { type: Type.STRING }
+                topic: { type: Type.STRING },
+                studyGuide: {
+                  type: Type.OBJECT,
+                  required: ["title", "overview", "sections", "keyTerms"],
+                  properties: {
+                    title: { type: Type.STRING },
+                    overview: { type: Type.STRING },
+                    sections: {
+                      type: Type.ARRAY,
+                      items: {
+                        type: Type.OBJECT,
+                        required: ["heading", "bulletPoints"],
+                        properties: {
+                          heading: { type: Type.STRING },
+                          bulletPoints: {
+                            type: Type.ARRAY,
+                            items: { type: Type.STRING }
+                          }
+                        }
+                      }
+                    },
+                    keyTerms: {
+                      type: Type.ARRAY,
+                      items: {
+                        type: Type.OBJECT,
+                        required: ["term", "definition"],
+                        properties: {
+                          term: { type: Type.STRING },
+                          definition: { type: Type.STRING }
+                        }
                       }
                     }
                   }
                 },
-                keyTerms: {
+                flashcards: {
                   type: Type.ARRAY,
                   items: {
                     type: Type.OBJECT,
-                    required: ["term", "definition"],
+                    required: ["question", "answer"],
                     properties: {
-                      term: { type: Type.STRING },
-                      definition: { type: Type.STRING }
+                      question: { type: Type.STRING },
+                      answer: { type: Type.STRING }
                     }
                   }
                 }
               }
             },
-            flashcards: {
-              type: Type.ARRAY,
-              items: {
-                type: Type.OBJECT,
-                required: ["question", "answer"],
-                properties: {
-                  question: { type: Type.STRING },
-                  answer: { type: Type.STRING }
-                }
-              }
-            }
+            temperature: 0.2
           }
-        },
-        temperature: 0.2
+        });
+        lastError = null;
+        break; // Success! Break retry loop
+      } catch (err) {
+        attempts++;
+        lastError = err;
+        console.warn(`[RETRY] Gemini API call failed on attempt ${attempts}/${maxAttempts}. Error: ${err.message}`);
+        if (attempts < maxAttempts) {
+          // Linear backoff delay: 1s, 2s
+          await new Promise(resolve => setTimeout(resolve, 1000 * attempts));
+        }
       }
-    });
+    }
+
+    if (lastError) {
+      throw lastError; // Re-throw the final error if all attempts still failed
+    }
 
     const resultText = response.text;
     if (!resultText) {
