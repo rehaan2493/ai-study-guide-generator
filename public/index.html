@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cyber-Scribe: AI study Guide & Retro Deck Generator</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google fonts representing vintage computer terminals -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&family=Space+Grotesk:wght@400;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons for high fidelity buttons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    /* 90s Terminal Aesthetics */
+    body {
+      font-family: 'Share Tech Mono', monospace;
+      background-color: var(--bg-main, #0a0a0a);
+      color: var(--glow-color);
+      position: relative;
+    }
+
+    /* Scanlines and flicker simulation overlay */
+    body::before {
+      content: " ";
+      display: block;
+      position: fixed;
+      top: 0; left: 0; bottom: 0; right: 0;
+      background: repeating-linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), repeating-linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+      background-size: 100% 2px, 3px 100%;
+      z-index: 9999;
+      pointer-events: none;
+      opacity: 0.85;
+    }
+
+    /* Film grain noise */
+    .film-grain {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.03'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 9990;
+    }
+
+    /* Variable glow color schemes (Green, Amber, Cyan) */
+    .theme-green {
+      --glow-color: #39ff14;
+      --glow-color-dim: #1e820a;
+      --accent: #2e7d32;
+      --bg-terminal: #070f07;
+      --border-color: rgba(57, 255, 20, 0.4);
+      --bg-main: #0a0a0a;
+      --shadow-header: 0 0 15px rgba(57, 255, 20, 0.1);
+      --shadow-card: 0 0 30px rgba(57, 255, 20, 0.15);
+      --bg-card: #121212;
+    }
+    .theme-amber {
+      --glow-color: #ffb000;
+      --glow-color-dim: #996900;
+      --accent: #ef6c00;
+      --bg-terminal: #0c0c0c;
+      --border-color: rgba(255, 176, 0, 0.4);
+      --bg-main: #0a0a0a;
+      --shadow-header: 0 0 15px rgba(255, 176, 0, 0.1);
+      --shadow-card: 0 0 30px rgba(255, 176, 0, 0.15);
+      --bg-card: #121212;
+    }
+    .theme-cyan {
+      --glow-color: #00f0ff;
+      --glow-color-dim: #007780;
+      --accent: #00838f;
+      --bg-terminal: #001217;
+      --border-color: rgba(0, 240, 255, 0.4);
+      --bg-main: #0a0a0a;
+      --shadow-header: 0 0 15px rgba(0, 240, 255, 0.1);
+      --shadow-card: 0 0 30px rgba(0, 240, 255, 0.15);
+      --bg-card: #121212;
+    }
+
+    /* Dynamic glowing accents */
+    .glow-text {
+      text-shadow: 0 0 8px var(--glow-color);
+      color: var(--glow-color);
+    }
+    .glow-border {
+      border-color: var(--border-color);
+      box-shadow: 0 0 10px rgba(var(--glow-rgb), 0.15), inset 0 0 8px rgba(var(--glow-rgb), 0.05);
+    }
+    .glow-border:focus-within {
+      box-shadow: 0 0 16px var(--glow-color-dim);
+    }
+
+    /* Terminal text blink */
+    @keyframes blink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+    .cursor-blink::after {
+      content: '█';
+      animation: blink 1s infinite;
+      color: var(--glow-color);
+      margin-left: 4px;
+    }
+
+    /* CRT Bend & curvature (for realism, added container shading) */
+    .crt-screen {
+      position: relative;
+      background-color: var(--bg-terminal);
+      border: 3px double var(--border-color);
+      box-shadow: inset 0 0 20px rgba(0,0,0,0.8), 0 0 15px rgba(0,0,0,0.5);
+    }
+
+    /* Custom scrollbars for the terminal vibe */
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #020205;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: var(--border-color);
+      border-radius: 2px;
+    }
+
+    /* 3D Interactive Flashcard Deck */
+    .card-container {
+      perspective: 1200px;
+    }
+    .flashcard {
+      position: relative;
+      width: 100%;
+      height: 280px;
+      transform-style: preserve-3d;
+      transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+      cursor: pointer;
+    }
+    .flashcard.flipped {
+      transform: rotateY(180deg);
+    }
+    .card-face {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      border-radius: 6px;
+      border: 2px solid var(--border-heavy, var(--glow-color));
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: var(--shadow-card);
+    }
+    .card-front {
+      background: var(--bg-card, #121212);
+    }
+    .card-back {
+      background: var(--bg-card, #121212);
+      transform: rotateY(180deg);
+    }
+
+    /* Holographic Glitch lines */
+    .glitch-bar {
+      height: 2px;
+      background: var(--glow-color);
+      animation: scan-vertical 8s linear infinite;
+      position: absolute;
+      opacity: 0.15;
+      width: 100%;
+      pointer-events: none;
+    }
+
+    @keyframes scan-vertical {
+      0% { top: 0%; }
+      50% { top: 100%; }
+      100% { top: 0%; }
+    }
+
+    /* UI LED lights indicators */
+    .led {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      transition: background 0.3s ease;
+    }
+    .led-active {
+      background-color: var(--glow-color);
+      box-shadow: 0 0 8px var(--glow-color);
+    }
+    .led-inactive {
+      background-color: #333;
+      box-shadow: none;
+    }
+
+    /* Button retro physical tactile style */
+    .btn-tactile {
+      background: #1c2230;
+      border: 1px solid var(--border-color);
+      box-shadow: 0 4px 0 var(--border-color);
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    .btn-tactile:active {
+      transform: translateY(4px);
+      box-shadow: 0 0px 0 var(--border-color);
+    }
+  </style>
+</head>
+<body class="theme-amber bg-[#0a0a0a] text-amber-500 font-mono min-h-screen p-3 md:p-6 flex flex-col justify-between overflow-x-hidden transition-colors duration-500 border-[12px] border-[#1a1a1a]">
+  <div class="film-grain"></div>
+
+  <!-- MAIN WRAPPER CONTAINER FOR DESKTOP STICKY RATIO -->
+  <div class="w-full max-w-7xl mx-auto flex-grow flex flex-col justify-between space-y-6">
+    
+    <!-- HEADER CONSTRUCT -->
+    <header id="header-main" class="flex flex-col md:flex-row justify-between items-center bg-[#0d0d0d] border-b border-[var(--border-color)] p-4 rounded-t-lg shadow-[var(--shadow-header)] relative">
+      <div class="absolute top-0 left-0 w-full glitch-bar"></div>
+      
+      <div class="flex items-center space-x-4 mb-4 md:mb-0">
+        <div class="w-3 h-3 bg-amber-500 rounded-full animate-pulse mr-1" id="running-pulse-led"></div>
+        <div>
+          <h1 id="app-title" class="text-xl md:text-2xl font-black font-mono tracking-tighter uppercase text-amber-500 glow-text flex items-center">
+            Hyper-Study // Core <span class="text-[10px] tracking-normal px-2 py-0.5 ml-2 border border-[var(--border-color)] rounded bg-[#0a0a0a] font-mono opacity-80">v1.0.4</span>
+          </h1>
+          <p id="app-subtitle" class="text-[10px] uppercase tracking-widest text-amber-500/60 mt-0.5">[Cognitive_Guide_Engine_&amp;_Flashcard_Matrix]</p>
+        </div>
+      </div>
+
+      <!-- ANALOG CASSETTE DECK SYSTEM CONTROLS -->
+      <div id="deck-configuration-rail" class="flex flex-wrap gap-4 items-center bg-[#070e19] px-4 py-2 border border-slate-800 rounded-lg">
+        <!-- PHOSPHOR SWITCH -->
+        <div class="flex items-center space-x-2">
+          <label class="text-[11px] uppercase tracking-widest text-slate-400">PHOSPHOR MODE:</label>
+          <div class="flex space-x-1">
+            <button id="btn-theme-green" onclick="switchTheme('green')" class="px-2 py-1 text-xs font-bold border border-emerald-700 bg-emerald-950/40 text-emerald-400 rounded hover:bg-emerald-800/20" title="P1 Green Phosphor">CRT-1</button>
+            <button id="btn-theme-amber" onclick="switchTheme('amber')" class="px-2 py-1 text-xs font-bold border border-orange-800 bg-orange-950/40 text-orange-400 rounded hover:bg-orange-800/20" title="P3 Amber Phosphor">CRT-2</button>
+            <button id="btn-theme-cyan" onclick="switchTheme('cyan')" class="px-2 py-1 text-xs font-bold border border-cyan-800 bg-cyan-950/40 text-cyan-400 rounded hover:bg-cyan-800/20" title="P4 Cyan Electro">CRT-3</button>
+          </div>
+        </div>
+        
+        <!-- MODULE LED STATUS indicators -->
+        <div class="flex items-center space-x-3 text-xs border-l border-slate-800 pl-4">
+          <div class="flex items-center space-x-1">
+            <span id="led-gemini" class="led led-active"></span>
+            <span class="text-[11px] uppercase text-gray-400">AI COPROCESSOR</span>
+          </div>
+          <div class="flex items-center space-x-1">
+            <span id="led-buffer" class="led led-active"></span>
+            <span class="text-[11px] uppercase text-gray-400">MEM BUFFER</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- CORE INTERACTION SYSTEM : THREE COMPONENT MODAL/PANEL VIEW -->
+    <main id="main-content-system" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+      
+      <!-- DATA ENTRY COMPONENT (LEFT COLUMN IN DESKTOP, GRID-4) -->
+      <section id="panel-input-port" class="lg:col-span-4 flex flex-col justify-between bg-[#0c0c0c] border border-[var(--border-color)] rounded-lg p-5 shadow-inner">
+        <div class="space-y-4">
+          <div class="flex justify-between items-center border-b border-[var(--border-color)] pb-2">
+            <div class="flex items-center space-x-2">
+              <i data-lucide="cog" class="w-4 h-4 text-[var(--glow-color)]"></i>
+              <h2 id="input-port-title" class="text-xs font-bold uppercase tracking-widest text-[var(--glow-color)] glow-text">[Input_Stream]</h2>
+            </div>
+            <span id="status-size-counter" class="text-[9px] text-slate-500 font-mono">LN: 42 COL: 12</span>
+          </div>
+
+          <p id="input-instructions" class="text-xs text-slate-400 leading-relaxed font-sans mt-1">
+            Replicate atmospheric reports, physical coordinates, research checklists, or compiler courses here to instantly auto-generate cognitive study templates.
+          </p>
+
+          <div class="relative mt-2">
+            <textarea id="notes-input" class="w-full h-80 lg:h-[430px] bg-black border border-[var(--border-color)] p-4 rounded text-xs leading-relaxed focus:outline-none focus:ring-0 custom-scrollbar resize-none text-[var(--glow-color)] font-mono" placeholder="PASTE RAW CURRICULUM TEXT / SOURCE CODES / RESEARCH SYLLABUS HERE..."></textarea>
+            <!-- Background grids overlay for terminal texture -->
+            <div class="absolute inset-0 pointer-events-none opacity-[0.03] bg-[linear-gradient(rgba(18,16,16,0)_50%,_rgba(0,0,0,0.25)_50%),_linear-gradient(90deg,_rgba(255,0,0,0.06),_rgba(0,255,0,0.02),_rgba(0,0,255,0.06))] bg-cover z-0"></div>
+          </div>
+        </div>
+
+        <!-- GENERATE ACTIONS -->
+        <div class="mt-6 space-y-3">
+          <button id="btn-generate" onclick="generateStudyPack()" class="w-full py-4 border-2 border-[var(--glow-color)] bg-[var(--glow-color)]/10 text-[var(--glow-color)] hover:bg-[var(--glow-color)] hover:text-black transition-all font-semibold uppercase tracking-widest text-xs rounded-md shadow-lg flex justify-center items-center space-x-2">
+            <i data-lucide="cpu" class="w-4 h-4 animate-pulse"></i>
+            <span>Execute Generation</span>
+          </button>
+          
+          <div class="grid grid-cols-2 gap-2 text-[10px] uppercase font-mono">
+            <button id="btn-reset" onclick="resetToInitialMock()" class="py-2 border border-slate-800 bg-[#0c0c0c]/65 text-slate-400 rounded-md hover:bg-slate-900 border-[var(--border-color)]/30 flex justify-center items-center space-x-1">
+              <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+              <span>LOAD MOCK</span>
+            </button>
+            <button id="btn-sample-climate" onclick="loadSampleText()" class="py-2 border border-slate-800 bg-[#0c0c0c]/65 text-slate-400 rounded-md hover:bg-slate-900 border-[var(--border-color)]/30 flex justify-center items-center space-x-1">
+              <i data-lucide="file-text" class="w-3 h-3"></i>
+              <span>LOAD SAMPLE</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- RESULTS ARCHITECTURE (RIGHT GRIDS, COLS-8) -->
+      <section id="panel-output-grid" class="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+        
+        <!-- LEFT PANEL: CUSTOM STUDY GUIDE -->
+        <article id="panel-study-guide" class="crt-screen p-5 flex flex-col justify-between rounded-lg relative overflow-hidden bg-[#0c0c0c] border border-[var(--border-color)]">
+          <div class="absolute top-0 right-0 p-2 text-[8px] text-slate-600 font-mono">[SYS_REG: 0xFF-41]</div>
+          
+          <div>
+            <div class="flex items-center justify-between border-b border-[var(--border-color)]/30 pb-2 mb-4">
+              <div class="flex items-center space-x-2">
+                <i data-lucide="book-open" class="w-4 h-4 text-[var(--glow-color)]"></i>
+                <h2 id="guide-panel-title" class="text-xs font-bold uppercase tracking-wider text-[var(--glow-color)] glow-text">[Generated_Summary]</h2>
+              </div>
+              <span class="text-[9px] text-slate-500 uppercase tracking-widest">MD-RENDER: ENABLE</span>
+            </div>
+
+            <!-- SCROLLABLE OUTLINE CONTAINER -->
+            <div id="guide-content-scroller" class="space-y-6 h-[460px] overflow-y-auto pr-2 custom-scrollbar">
+              <div id="guide-header-area">
+                <h3 id="study-topic-badge" class="text-[11px] text-[var(--glow-color)] glow-text border border-dashed border-[var(--border-color)] bg-[#0a0a0a] px-2.5 py-1.5 rounded-md inline-block mb-2 font-mono">
+                  TOPIC: AI Climate Resilience
+                </h3>
+                <h2 id="guide-main-title" class="text-lg font-bold text-white tracking-tight my-2">AI & Dynamic Modeling for Climate Resilience</h2>
+                <p id="guide-overview-para" class="text-xs text-slate-300 leading-relaxed font-sans mt-2">
+                  This guide focuses on the integration of Deep Learning, Graph Neural Networks (GNNs), and satellite telemetries to predict extreme weather events. With climate change intensifying atmospheric rivers, hurricanes, and severe droughts, modern deep learning architectures are stepping in to bypass traditional, computationally taxing supercomputer physical models.
+                </p>
+              </div>
+
+              <!-- DYNAMIC BULLET POINT LIST GROUPS -->
+              <div id="guide-sections-area" class="space-y-4">
+                <!-- Section 1 -->
+                <div class="border-l-2 border-[var(--border-color)] pl-3 py-1 space-y-2">
+                  <h4 class="text-xs uppercase tracking-wider text-[var(--glow-color)] font-bold">1. Graph Neural Networks (GNNs) in Global Weather</h4>
+                  <ul class="list-none text-xs space-y-2 text-slate-300 leading-relaxed font-sans">
+                    <li class="flex items-start"><span class="text-[var(--glow-color)] mr-2 font-mono">[01]</span><span>GNNs achieve standard 10-day forecasts in under 60 seconds with lower compute budgets.</span></li>
+                  </ul>
+                </div>
+              </div>
+
+              <!-- TECHNICAL CORE DICTIONARY (KEY TERMS) -->
+              <div id="guide-definitions-area" class="border-t border-[var(--border-color)]/30 pt-4 space-y-3">
+                <div class="flex items-center space-x-1 text-[var(--glow-color)] glow-text mb-2">
+                  <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                  <span class="text-xs uppercase tracking-wider font-bold">SYSTEM DICTIONARY (CORE KEY-TERMS)</span>
+                </div>
+                <div id="terms-list-container" class="grid grid-cols-1 gap-3">
+                  <!-- Term element -->
+                  <div class="bg-black/60 p-3 border border-[var(--border-color)]/25 rounded">
+                    <span class="text-xs font-bold text-[var(--glow-color)] block mb-1">GraphCast</span>
+                    <p class="text-[11px] text-slate-400 font-sans leading-relaxed">A DeepMind ML weather model utilizing graph networks on structured geo-data to surpass top-tier physics systems in speed and precision.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- DOWNLOAD EXPORT BAR -->
+          <div id="guide-export-bar" class="mt-4 pt-3 border-t border-[var(--border-color)]/30 flex justify-between items-center text-xs">
+            <span class="text-slate-500 uppercase">OUTPUT READY</span>
+            <button id="btn-download-guide" onclick="downloadStudyGuide()" class="text-[var(--glow-color)]/80 hover:text-[var(--glow-color)] font-bold flex items-center space-x-1 hover:underline">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>EXPORT MANUAL (.TXT)</span>
+            </button>
+          </div>
+        </article>
+
+        <!-- RIGHT PANEL: INTERACTIVE CARDS -->
+        <article id="panel-flashcards" class="bg-[#0c0c0c] border border-[var(--border-color)] p-5 rounded-lg flex flex-col justify-between shadow-inner">
+          <div>
+            <div class="flex justify-between items-center border-b border-[var(--border-color)]/30 pb-2 mb-4">
+              <div class="flex items-center space-x-2">
+                <i data-lucide="panels-top-left" class="w-4 h-4 text-[var(--glow-color)]"></i>
+                <h2 id="card-panel-title" class="text-xs font-bold uppercase tracking-wider text-[var(--glow-color)] glow-text">[Flashcards]</h2>
+              </div>
+              <span id="card-index-indicator" class="text-[10px] font-mono text-[var(--glow-color)] opacity-80">CARD: 01 / 04</span>
+            </div>
+
+            <p id="deck-hint-text" class="text-xs text-slate-400 mb-4 font-sans leading-relaxed">
+              Activate physical rotation mechanisms by clicking the flashcard module below to inspect system responses or check memory consistency.
+            </p>
+
+            <!-- 3D CARDS WRAPPER STAGE -->
+            <div id="deck-wrapper-viewport" class="card-container relative my-10 flex justify-center items-center">
+              <div id="main-interactive-card" onclick="flipCard()" class="flashcard">
+                <!-- Front Side -->
+                <div class="card-face card-front">
+                  <div class="flex justify-between items-center text-[10px] text-slate-500 border-b border-[var(--border-color)]/20 pb-2 font-mono">
+                    <span>MEMORY CHANNEL A</span>
+                    <span class="text-[var(--glow-color)] uppercase tracking-widest font-sans font-bold">PROMPT</span>
+                  </div>
+                  
+                  <div class="my-auto py-4 text-center">
+                    <p id="front-card-prompt-text" class="text-sm md:text-base text-gray-100 font-bold leading-relaxed tracking-wide px-2 font-sans">
+                      How do Graph Neural Networks (GNNs) represent the Earth's atmosphere?
+                    </p>
+                  </div>
+
+                  <div class="flex justify-between items-center text-[10px] text-[var(--glow-color)]/70 border-t border-[var(--border-color)]/20 pt-2 font-mono">
+                    <span>STATUS: ACTIVE</span>
+                    <span class="flex items-center space-x-1">
+                      <i data-lucide="rotate-3d" class="w-3 h-3"></i>
+                      <span>CLICK TO ROTATE</span>
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Back Side -->
+                <div class="card-face card-back">
+                  <div class="flex justify-between items-center text-[10px] text-slate-500 border-b border-[var(--border-color)]/20 pb-2 font-mono">
+                    <span>MEMORY CHANNEL B</span>
+                    <span class="text-[var(--glow-color)]/80 uppercase tracking-widest font-sans font-bold">RESPONSE</span>
+                  </div>
+                  
+                  <div class="my-auto py-4 text-center">
+                    <p id="back-card-answer-text" class="text-xs md:text-sm text-yellow-100 leading-relaxed px-1 font-sans">
+                      GNNs map the Atmosphere as an unstructured spherical mesh graph of nodes. This lets the neural layers calculate localized fluid trajectories and pressure vectors without being constrained to pixel-grid cells.
+                    </p>
+                  </div>
+
+                  <div class="flex justify-between items-center text-[10px] text-[var(--glow-color)]/70 border-t border-[var(--border-color)]/20 pt-2 font-mono font-bold">
+                    <span>VERBATIM RECORD SECURE</span>
+                    <span class="flex items-center space-x-1">
+                      <i data-lucide="rotate-3d" class="w-3 h-3"></i>
+                      <span>CLICK TO ROTATE</span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ANALOG CASSETTE DECK CONTROLLER GEAR -->
+            <div id="deck-controller-bar" class="flex justify-between items-center space-x-2 mt-6">
+              <button id="btn-nav-prev" onclick="goToPrevCard()" class="px-3 py-2 bg-transparent text-xs hover:bg-[var(--glow-color)]/10 text-[var(--glow-color)] border border-[var(--border-color)]/30 rounded flex items-center justify-center font-mono">
+                <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+              </button>
+              
+              <!-- STUDY STATUS TRACKER LIGHTS -->
+              <div id="progress-indicator-dots" class="flex space-x-2 items-center bg-black/40 px-3 py-2 rounded border border-[var(--border-color)]/20">
+                <!-- Dots representing cards progress. Managed dynamically via JS -->
+              </div>
+
+              <button id="btn-nav-next" onclick="goToNextCard()" class="px-3 py-2 bg-transparent text-xs hover:bg-[var(--glow-color)]/10 text-[var(--glow-color)] border border-[var(--border-color)]/30 rounded flex items-center justify-center font-mono">
+                <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- CARD PROGRESS CONTROL -->
+          <div id="card-progress-footer-bar" class="mt-4 pt-3 border-t border-[var(--border-color)]/30 flex justify-between items-center text-xs text-slate-500">
+            <span id="studymode-tag" class="uppercase text-[9px] font-mono opacity-80">STUDY MODE: DECK LOOP</span>
+            <button id="btn-card-marked-master" onclick="markCardMastery()" class="text-slate-400 hover:text-[var(--glow-color)] flex items-center space-x-1 focus:outline-none">
+              <i data-lucide="award" class="w-3.5 h-3.5 text-[var(--glow-color)]"></i>
+              <span id="mastery-indicator-label">MARK MASTERED</span>
+            </button>
+          </div>
+        </article>
+
+      </section>
+
+    </main>
+
+    <!-- LIVE TERMINAL CONSOLE LOGS -->
+    <section id="terminal-diagnostics" class="bg-[#080808] border border-[var(--border-color)] p-4 rounded-lg shadow-inner flex flex-col font-mono text-xs">
+      <div class="flex justify-between items-center border-b border-[var(--border-color)]/20 pb-1 mb-2">
+        <span class="text-slate-500 uppercase tracking-widest text-[9px]">[Diagnostic_Matrix_Feed]</span>
+        <span id="system-epoch-counter" class="text-slate-600 text-[9px] font-mono">NODE: ONLINE</span>
+      </div>
+      <div id="terminal-feed-lines" class="space-y-1 text-[var(--glow-color)]/80 max-h-24 overflow-y-auto custom-scrollbar leading-relaxed">
+        <div>[START] SYSTEM BOOT SUCCESSFUL AT COGNITION VECTOR 0x41.</div>
+        <div>[OK] MEMORY CHIPSETS ENGAGED. DYNAMIC CACHE INGEST LEVEL 100%.</div>
+        <div>[READY] RETRO AI GUIDE LOADED. WAITING FOR DIRECTIVE INSTRUCTIONS.</div>
+      </div>
+    </section>
+
+    <!-- FOOTER LICENSE BAR -->
+    <footer id="footer-copyright-row" class="flex flex-col sm:flex-row justify-between items-center text-slate-600 text-[9px] uppercase border-t border-[var(--border-color)]/20 pt-4 leading-relaxed font-mono">
+      <span>HYPER-STUDY MODULE // (C) 1998 COGNITIVE REPLIC INC.</span>
+      <span class="flex items-center space-x-1 mt-2 sm:mt-0">
+        <i data-lucide="timer" class="w-3 h-3 text-slate-600"></i>
+        <span>TIME ARRAY OVERRIDE: </span>
+        <span id="clock-status-display" class="text-slate-500 font-bold ml-1">11:00:00 PST</span>
+      </span>
+    </footer>
+
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

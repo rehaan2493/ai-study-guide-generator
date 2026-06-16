@@ -1,0 +1,6 @@
+{
+  "name": "AI Study Guide & Flashcard Generator",
+  "description": "A 90s retro atmospheric study guide and interactive 3D flashcard generator powered by Gemini.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
