@@ -108,7 +108,14 @@ app.post('/api/generate', async (req, res) => {
   }
 
   try {
-    const ai = new GoogleGenAI({ apiKey });
+    const ai = new GoogleGenAI({
+      apiKey,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build'
+        }
+      }
+    });
     const prompt = `You are a specialized vintage-terminal-themed cognitive AI tutor creating a Retro Study Guide & Flashcard Pack.
 Analyze the following source text (syllabus, corporate report, paper, or textbook notes):
 ---
@@ -116,9 +123,9 @@ ${notes}
 ---
 Instructions:
 1. Provide a title, structured summary and key concepts.
-2. Outline 2-4 comprehensive sections with detailed, highly educational bullet points. Do not summarize them too briefly; keep them rich.
-3. Identify 3-5 crucial technical definitions.
-4. Build a cohesive deck of at least 4 to 8 active recall flashcards. Questions must be challenging, with concise but descriptive answers.
+2. Outline exactly 2 or 3 high-impact sections with clear, educational, and concise bullet points (2 to 3 key bullet points per section). Keep them informative but focused.
+3. Identify 3 critical technical definitions.
+4. Build a cohesive deck of exactly 4 active recall flashcards. Questions must be clear, with concise but descriptive answers.
 
 Generate your response in standard JSON format conforming exactly to the following database schema:
 {
