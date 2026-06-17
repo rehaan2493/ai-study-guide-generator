@@ -147,8 +147,10 @@ async function loadInitialData() {
       },
       flashcards: [
         {
-          question: "What is AX register?",
-          answer: "The primary accumulator register utilized in calculations and input/output instructions."
+          id: 1,
+          question: "What is the primary function of the AX register in 16-bit systems?",
+          answer: "The primary accumulator register utilized in central arithmetic calculations, logical comparisons, and quick input/output byte transfers.",
+          misconception_check: "Avoid thinking the AX register is exclusively for index targeting; index operations are usually reserved for the BX, SI, or DI registers."
         }
       ]
     };
@@ -271,6 +273,20 @@ function renderFlashcardDeck() {
   
   if (frontText) frontText.innerText = activeCard.question;
   if (backText) backText.innerText = activeCard.answer;
+
+  // Handle misconception check if available
+  const miscBox = document.getElementById("misconception-check-box");
+  const miscText = document.getElementById("back-card-misconception-text");
+  const misconceptionCheck = activeCard.misconception_check || activeCard.misconceptionCheck || activeCard.misconception;
+  if (miscBox) {
+    if (misconceptionCheck) {
+      miscBox.classList.remove("hidden");
+      if (miscText) miscText.innerText = misconceptionCheck;
+    } else {
+      miscBox.classList.add("hidden");
+    }
+  }
+  
   if (indicator) {
     indicator.innerText = `CARD: ${(appState.currentCardIndex + 1).toString().padStart(2, '0')} / ${appState.flashcards.length.toString().padStart(2, '0')}`;
   }
@@ -582,6 +598,10 @@ INTERACTIVE RECALL FLASHCARD DECK DUMP
     textPayload += `[CARD UNIT #${cIdx + 1}]\n`;
     textPayload += `PROMPT     : ${card.question}\n`;
     textPayload += `RESPONSE   : ${card.answer}\n`;
+    const checkText = card.misconception_check || card.misconceptionCheck || card.misconception;
+    if (checkText) {
+      textPayload += `SHIELD     : [MISCONCEPTION CHECK] ${checkText}\n`;
+    }
     textPayload += `-------------------------------------------------------------`;
     if (appState.cardMastery[cIdx]) {
       textPayload += ` [MASTERED]\n\n`;
