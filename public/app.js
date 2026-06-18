@@ -274,6 +274,26 @@ function renderFlashcardDeck() {
   if (frontText) frontText.innerText = activeCard.question;
   if (backText) backText.innerText = activeCard.answer;
 
+  // Handle dynamic tags and is_review badges
+  const frontTag = document.getElementById("front-card-tag");
+  const backTag = document.getElementById("back-card-tag");
+  const frontReviewBadge = document.getElementById("front-card-review-badge");
+  const backReviewBadge = document.getElementById("back-card-review-badge");
+
+  const topicTag = activeCard.topic_tag || activeCard.topicTag || activeCard.tag || "COGNITIVE";
+  const isReview = activeCard.is_review || activeCard.isReview || false;
+
+  if (frontTag) frontTag.innerText = topicTag.toUpperCase();
+  if (backTag) backTag.innerText = topicTag.toUpperCase();
+
+  if (isReview) {
+    if (frontReviewBadge) frontReviewBadge.classList.remove("hidden");
+    if (backReviewBadge) backReviewBadge.classList.remove("hidden");
+  } else {
+    if (frontReviewBadge) frontReviewBadge.classList.add("hidden");
+    if (backReviewBadge) backReviewBadge.classList.add("hidden");
+  }
+
   // Handle misconception check if available
   const miscBox = document.getElementById("misconception-check-box");
   const miscText = document.getElementById("back-card-misconception-text");
@@ -489,12 +509,28 @@ async function generateStudyPack() {
   }
 
   try {
+    const struggledVal = document.getElementById("profile-struggled") ? document.getElementById("profile-struggled").value : "";
+    const masteredVal = document.getElementById("profile-mastered") ? document.getElementById("profile-mastered").value : "";
+    
+    const structuredNotesPayload = `[Performance Profile]:
+- STRUGGLED/REVIEW NEEDED CONCEPTS: ${struggledVal}
+- MASTERED CONCEPTS to minimize: ${masteredVal}
+
+[Study Material]:
+${notesText}`;
+
     const response = await fetch('/api/generate', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({ notes: notesText })
+      body: JSON.stringify({ 
+        notes: structuredNotesPayload,
+        profile: {
+          struggled: struggledVal,
+          mastered: masteredVal
+        }
+      })
     });
 
     const contentType = response.headers.get("content-type");
@@ -595,7 +631,9 @@ INTERACTIVE RECALL FLASHCARD DECK DUMP
 ------------------------------------------------------------------------\n`;
 
   appState.flashcards.forEach((card, cIdx) => {
-    textPayload += `[CARD UNIT #${cIdx + 1}]\n`;
+    const isReviewVal = card.is_review || card.isReview || false;
+    const tagVal = card.topic_tag || card.topicTag || "GENERAL";
+    textPayload += `[CARD UNIT #${cIdx + 1}]  [TAG: ${tagVal.toUpperCase()}]${isReviewVal ? " [REVIEW-STRUGGLED]" : ""}\n`;
     textPayload += `PROMPT     : ${card.question}\n`;
     textPayload += `RESPONSE   : ${card.answer}\n`;
     const checkText = card.misconception_check || card.misconceptionCheck || card.misconception;

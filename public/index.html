@@ -271,8 +271,30 @@
             Replicate atmospheric reports, physical coordinates, research checklists, or compiler courses here to instantly auto-generate cognitive study templates.
           </p>
 
+          <!-- User Performance Profile Section for Spaced Repetition -->
+          <div id="performance-profile-panel" class="bg-black/55 border border-[var(--border-color)]/30 rounded p-3 space-y-2 mt-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-mono font-bold text-[var(--glow-color)] tracking-wider">▲ PERFORMANCE PROFILE [SPACED REPETITION]</span>
+              <span class="inline-block w-2 h-2 rounded-full bg-[var(--glow-color)]/30 border border-[var(--border-color)] animate-pulse"></span>
+            </div>
+            
+            <div class="grid grid-cols-2 gap-2 text-[10px] font-mono">
+              <div class="space-y-1">
+                <label class="text-red-400 block tracking-wide font-bold">⚡ STRUGGLED</label>
+                <input id="profile-struggled" type="text" class="w-full bg-black border border-red-950/60 px-2 py-1 text-slate-300 text-[10px] focus:outline-none focus:border-red-500 rounded" placeholder="e.g. Graph Neural Networks, ERA5" value="Graph Neural Networks, ERA5">
+              </div>
+              <div class="space-y-1">
+                <label class="text-emerald-400 block tracking-wide font-bold">✔ MASTERED</label>
+                <input id="profile-mastered" type="text" class="w-full bg-black border border-emerald-950/60 px-2 py-1 text-slate-300 text-[10px] focus:outline-none focus:border-emerald-500 rounded" placeholder="e.g. Weather Maps, Satellite UI" value="Weather Maps, Satellite UI">
+              </div>
+            </div>
+            <p class="text-[9px] text-slate-500 leading-snug font-sans">
+              Dynamic spaced repetition prioritizes reviews for struggled concepts while skipping mastered ones.
+            </p>
+          </div>
+
           <div class="relative mt-2">
-            <textarea id="notes-input" class="w-full h-80 lg:h-[430px] bg-black border border-[var(--border-color)] p-4 rounded text-xs leading-relaxed focus:outline-none focus:ring-0 custom-scrollbar resize-none text-[var(--glow-color)] font-mono" placeholder="PASTE RAW CURRICULUM TEXT / SOURCE CODES / RESEARCH SYLLABUS HERE..."></textarea>
+            <textarea id="notes-input" class="w-full h-80 lg:h-[280px] bg-black border border-[var(--border-color)] p-4 rounded text-xs leading-relaxed focus:outline-none focus:ring-0 custom-scrollbar resize-none text-[var(--glow-color)] font-mono" placeholder="PASTE RAW CURRICULUM TEXT / SOURCE CODES / RESEARCH SYLLABUS HERE..."></textarea>
             <!-- Background grids overlay for terminal texture -->
             <div class="absolute inset-0 pointer-events-none opacity-[0.03] bg-[linear-gradient(rgba(18,16,16,0)_50%,_rgba(0,0,0,0.25)_50%),_linear-gradient(90deg,_rgba(255,0,0,0.06),_rgba(0,255,0,0.02),_rgba(0,0,255,0.06))] bg-cover z-0"></div>
           </div>
@@ -385,8 +407,11 @@
                 <!-- Front Side -->
                 <div class="card-face card-front">
                   <div class="flex justify-between items-center text-[10px] text-slate-500 border-b border-[var(--border-color)]/20 pb-2 font-mono">
-                    <span>MEMORY CHANNEL A</span>
-                    <span class="text-[var(--glow-color)] uppercase tracking-widest font-sans font-bold">PROMPT</span>
+                    <span id="front-card-tag" class="bg-slate-900/90 text-[var(--glow-color)] text-[8px] px-1.5 py-0.5 rounded uppercase tracking-wider font-bold border border-[var(--border-color)]/20">Climate AI</span>
+                    <div class="flex items-center space-x-1">
+                      <span id="front-card-review-badge" class="bg-red-950 text-red-400 border border-red-900 text-[8px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wider">REVIEW</span>
+                      <span class="text-[var(--glow-color)] uppercase tracking-widest font-sans font-bold">PROMPT</span>
+                    </div>
                   </div>
                   
                   <div class="my-auto py-4 text-center">
@@ -407,8 +432,11 @@
                 <!-- Back Side -->
                 <div class="card-face card-back">
                   <div class="flex justify-between items-center text-[10px] text-slate-500 border-b border-[var(--border-color)]/20 pb-2 font-mono">
-                    <span>MEMORY CHANNEL B</span>
-                    <span class="text-[var(--glow-color)]/80 uppercase tracking-widest font-sans font-bold">RESPONSE</span>
+                    <span id="back-card-tag" class="bg-slate-900/90 text-[var(--glow-color)] text-[8px] px-1.5 py-0.5 rounded uppercase tracking-wider font-bold border border-[var(--border-color)]/20">Climate AI</span>
+                    <div class="flex items-center space-x-1">
+                      <span id="back-card-review-badge" class="bg-red-950 text-red-400 border border-red-900 text-[8px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wider">REVIEW</span>
+                      <span class="text-[var(--glow-color)]/80 uppercase tracking-widest font-sans font-bold">RESPONSE</span>
+                    </div>
                   </div>
                   
                   <div class="my-auto py-3 text-center flex flex-col justify-center">
